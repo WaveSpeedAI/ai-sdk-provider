@@ -28,6 +28,7 @@ import {
   waveSpeedFailedResponseHandler,
 } from './wavespeed-error';
 import {
+  fileUrlOutputs,
   isTerminalFailure,
   waveSpeedResultResponseSchema,
   waveSpeedSubmitResponseSchema,
@@ -179,8 +180,10 @@ export class WaveSpeedImageModel implements ImageModelV4 {
       abortSignal: options.abortSignal,
     });
 
-    const outputs = result.data.outputs ?? [];
+    const outputs = fileUrlOutputs(result.data.outputs);
 
+    // No usable URL (an empty result, or one holding text or objects) is returned as no images: the AI SDK
+    // then raises its own NoImageGeneratedError, the error callers already handle for this case.
     // Download the generated images.
     const images = await Promise.all(
       outputs.map(url =>

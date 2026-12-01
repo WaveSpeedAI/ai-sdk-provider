@@ -167,6 +167,38 @@ describe('WaveSpeedVideoModel', () => {
       });
     });
 
+    it('returns no videos when outputs hold objects instead of URLs (the AI SDK raises NoVideoGeneratedError)', async () => {
+      const { model } = createModel([
+        () => result('completed', { outputs: [{ text: 'hello' }] }),
+      ]);
+
+      const status = await model.doStatus!({
+        operation: { predictionId: 'vid-456' },
+      });
+
+      expect(status).toMatchObject({ status: 'completed', videos: [] });
+    });
+
+    it('passes details through in providerMetadata', async () => {
+      const details = { clips: [{ start: 0, end: 5 }] };
+      const { model } = createModel([
+        () =>
+          result('completed', {
+            outputs: ['https://cdn.wavespeed.ai/out/video.mp4'],
+            details,
+          }),
+      ]);
+
+      const status = await model.doStatus!({
+        operation: { predictionId: 'vid-456' },
+      });
+
+      expect(status).toMatchObject({
+        status: 'completed',
+        providerMetadata: { wavespeed: { details } },
+      });
+    });
+
     it('returns an error status when the prediction fails', async () => {
       const { model } = createModel([
         () => result('failed', { error: 'capacity exceeded' }),

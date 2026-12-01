@@ -153,9 +153,39 @@ describe('WaveSpeedImageModel', () => {
       });
       expect(generation.response.modelId).toBe('bytedance/seedream-v5.0-pro');
     });
+
+    it('passes details through in providerMetadata', async () => {
+      const details = { tracks: [{ index: 0, kind: 'main' }] };
+      const { model } = createModel([
+        () => submitted(),
+        () =>
+          result('completed', {
+            outputs: ['https://cdn.wavespeed.ai/out/1.png'],
+            details,
+          }),
+        () => binaryResponse(IMAGE_BYTES),
+      ]);
+
+      const generation = await model.doGenerate({ ...baseOptions });
+
+      expect(generation.images).toStrictEqual([IMAGE_BYTES]);
+      expect(generation.providerMetadata?.wavespeed).toMatchObject({ details });
+    });
   });
 
   describe('failure paths', () => {
+    it('returns no images when outputs hold objects instead of URLs (the AI SDK raises NoImageGeneratedError)', async () => {
+      const { model, requests } = createModel([
+        () => submitted(),
+        () => result('completed', { outputs: [{ text: 'hello', language: 'en' }] }),
+      ]);
+
+      const generated = await model.doGenerate({ ...baseOptions });
+
+      expect(generated.images).toEqual([]);
+      expect(requests).toHaveLength(2);
+    });
+
     it.each(['failed', 'cancelled', 'timeout', 'deleted'])(
       'throws an APICallError when the prediction is %s',
       async status => {

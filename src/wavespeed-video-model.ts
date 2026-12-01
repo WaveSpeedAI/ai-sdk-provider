@@ -28,6 +28,7 @@ import {
   waveSpeedFailedResponseHandler,
 } from './wavespeed-error';
 import {
+  fileUrlOutputs,
   isTerminalFailure,
   waveSpeedResultResponseSchema,
   waveSpeedSubmitResponseSchema,
@@ -233,9 +234,10 @@ export class WaveSpeedVideoModel implements VideoModelV4 {
       const { status, error, outputs } = result.data;
 
       if (status === 'completed') {
-        const urls = outputs ?? [];
+        const urls = fileUrlOutputs(outputs);
         const { outputs: _outputs, ...resultMetadata } = result.data;
 
+        // No usable URL is returned as no videos: the AI SDK then raises its own NoVideoGeneratedError.
         return {
           status: 'completed',
           videos: urls.map(videoUrl => ({
