@@ -63,5 +63,8 @@
     "wavespeed",
     "image-generation",
     "video-generation"
-  ]
+  ],
+  "overrides": {
+    "tinypool": "^2.1.2"
+  }
 }
